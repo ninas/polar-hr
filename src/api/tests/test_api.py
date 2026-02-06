@@ -161,7 +161,7 @@ class TestAPI(TestBase):
 class TestQueryAPI(TestBase):
     def setUp(self):
         self.db = MagicMock()
-        self.model = MagicMock()
+        self.model = MagicMock(__name__="Something")
         self.mock_db_return = MagicMock(
             get_all=MagicMock(), by_id=MagicMock(), query=MagicMock()
         )
