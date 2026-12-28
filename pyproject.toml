@@ -6,21 +6,31 @@ authors = ["Nina <280141+ninas@users.noreply.github.com>"]
 readme = "README.md"
 packages = [{include = "polar_hr"}]
 
+# Shared by both functions. After changing dependencies, regenerate their files:
+#   poetry export --only main,refresh --without-hashes -o src/refresh_function/requirements.txt
+#   poetry export --only main,api --without-hashes -o src/api_functions/requirements.txt
 [tool.poetry.dependencies]
 python = "^3.14"
-google-cloud-storage = "^3.18.2"
 google-cloud-secret-manager = "^2.34.0"
 peewee = "^4.5.5"
 isodate = "^0.7.2"
 psycopg2-binary = "^2.9.13"
-google-api-python-client = "^2.204.1"
-click = "^8.5.1"
-requests = "^2.34.2"
-requests-oauthlib = "^2.0.0"
 structlog = "^26.1.0"
 google-cloud-runtimeconfig = "^0.37.4"
+
+[tool.poetry.group.refresh.dependencies]
+google-api-python-client = "^2.204.1"
+google-cloud-storage = "^3.18.2"
+requests = "^2.34.2"
+requests-oauthlib = "^2.0.0"
+
+# Used by swagger_server
+[tool.poetry.group.api.dependencies]
 six = "^1.17.0"
 python-dateutil = "^4.0.0"
+
+[tool.poetry.group.scripts.dependencies]
+click = "^8.5.1"
 
 [tool.poetry.group.dev.dependencies]
 black = "^26.12.0"
