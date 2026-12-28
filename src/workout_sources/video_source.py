@@ -83,6 +83,8 @@ class VideoSource(Source):
         return i
 
     def _add_from_text(self, text):
+        # possible_tags are all lowercase
+        text = text.lower()
         tags = set()
         for i in SourceConsts.possible_tags:
             if i in tags:

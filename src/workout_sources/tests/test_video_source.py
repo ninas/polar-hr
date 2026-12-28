@@ -86,6 +86,9 @@ class TestVideoSource(TestBase):
         val = "workout with hiit and low impact"
         self.assertEqual(self.vid._add_from_text(val), {"hiit", "low impact"})
 
+        val = "Workout with HIIT and Low Impact"
+        self.assertEqual(self.vid._add_from_text(val), {"hiit", "low impact"})
+
         val = "blah blah strengtharms blah"
         self.assertEqual(self.vid._add_from_text(val), set())
 
