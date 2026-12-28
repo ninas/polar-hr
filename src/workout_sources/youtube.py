@@ -111,7 +111,8 @@ class Youtube(VideoSource):
     @override
     def _gen_tags(self):
         tags = super()._gen_tags()
-        tags.update(self.data["snippet"]["tags"])
+        # YouTube omits "tags" entirely when a video has none
+        tags.update(self.data["snippet"].get("tags", []))
         tags.update(self._add_from_text(self.data["snippet"]["description"]))
         return tags
 

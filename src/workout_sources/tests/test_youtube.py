@@ -86,6 +86,11 @@ class TestYoutube(TestBase):
         ]
         self.assertEqual(self.vid.tags, {"apples", "kiwi", "bananas", "20-30min"})
 
+    def test_tags_missing(self):
+        # YouTube omits the "tags" key when a video has none
+        self.assertNotIn("tags", self.data_return["snippet"])
+        self.assertEqual(self.vid.tags, {"20-30min"})
+
     def test_exercises(self):
         self.data_return["snippet"]["description"] = (
             " something something\n"
