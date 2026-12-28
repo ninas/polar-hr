@@ -1,6 +1,11 @@
+import json
 import unittest
 from datetime import timedelta
 from unittest.mock import MagicMock, Mock, PropertyMock, patch
+
+from googleapiclient.errors import HttpError
+from httplib2 import Response
+from structlog.tracebacks import ExceptionDictTransformer
 
 from src.utils.test_base import TestBase, TestConsts
 from src.workout_sources.youtube import HeatherRobertsonYoutube, Youtube
@@ -126,6 +131,46 @@ class TestYoutube(TestBase):
     def test_vid_id(self):
         for u in TestConsts.YOUTUBE_URLS:
             self.assertEqual(Youtube.youtube_vid_id(u), TestConsts.YOUTUBE_ID)
+
+
+class TestFetch(unittest.TestCase):
+    KEY = "my-api-key"
+
+    def _assert_key_not_logged(self, error, expected):
+        def execute():
+            # the libraries have the URL in their local variables
+            uri = f"https://youtube.googleapis.com/?key={self.KEY}"
+            raise error
+
+        with (
+            patch.object(Youtube, "api_key", return_value=self.KEY),
+            patch("src.workout_sources.youtube.build") as build,
+        ):
+            build().videos().list().execute = execute
+            try:
+                Youtube._fetch("abc")
+                self.fail("Expected an error")
+            except Exception as e:
+                self.assertIn(expected, str(e))
+                # Skip the frame of this test, as it contains the key
+                logged = ExceptionDictTransformer()(
+                    (type(e), e, e.__traceback__.tb_next)
+                )
+
+        self.assertEqual(logged[0]["frames"][0]["name"], "_fetch")
+        self.assertNotIn(self.KEY, str(logged))
+
+    def test_http_error(self):
+        error = HttpError(
+            Response({"status": 403}),
+            json.dumps({"error": {"message": "Quota exceeded"}}).encode(),
+            uri=f"https://youtube.googleapis.com/?key={self.KEY}",
+        )
+        self.assertIn(self.KEY, str(error))
+        self._assert_key_not_logged(error, "403 Quota exceeded")
+
+    def test_connection_error(self):
+        self._assert_key_not_logged(TimeoutError("timed out"), "TimeoutError timed out")
 
 
 class TestHeatherRobertsonYoutube(TestYoutube):

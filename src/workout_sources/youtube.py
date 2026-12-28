@@ -5,6 +5,7 @@ from functools import cache, cached_property
 import isodate
 from googleapiclient.discovery import build
 from googleapiclient.errors import HttpError
+from httplib2 import HttpLib2Error
 from typing import override
 
 import src.db.workout.models as models
@@ -47,18 +48,31 @@ class Youtube(VideoSource):
         return get_secret("youtube_api_key")
 
     @staticmethod
+    def _fetch(vid_id):
+        # The API key is part of the request's URL, which ends up in HttpError's
+        # message and in local variables, both of which are logged. Raise our own
+        # error instead, outside of the except block so that the original isn't
+        # logged along with it. For the same reason, don't assign the key to a
+        # variable.
+        youtube_client = build("youtube", "v3", developerKey=Youtube.api_key())
+        try:
+            return (
+                youtube_client.videos()
+                .list(part="snippet,contentDetails", id=vid_id)
+                .execute()
+            )
+        except HttpError as e:
+            error = f"{e.status_code} {e.reason}"
+        except (HttpLib2Error, OSError) as e:
+            error = f"{type(e).__name__} {e}"
+        raise Exception(f"YouTube request failed for {vid_id}: {error}")
+
+    @staticmethod
     @cache
     def get_data(url):
         # https://www.googleapis.com/youtube/v3/videos?id=Mvo2snJGhtM&key=<key>&part=snippet,contentDetails
-        secret = Youtube.api_key()
-        youtube_client = build("youtube", "v3", developerKey=secret)
-
         vid_id = Youtube.youtube_vid_id(url)
-        results = (
-            youtube_client.videos()
-            .list(part="snippet,contentDetails", id=vid_id)
-            .execute()
-        )
+        results = Youtube._fetch(vid_id)
 
         if len(results["items"]) != 1:
             raise Exception(
