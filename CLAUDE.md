@@ -44,11 +44,15 @@ python -m src.scripts.name_of_script
 
 ## Architecture
 
-### Refresh Function (deployed via Serverless Framework)
+### Refresh Function (2nd gen Cloud Function)
 
 **`src/refresh_function/`** — Data ingestion. Pulls new exercises from Polar API, matches them with video sources from the `source_input` DB, and saves to the `workouts` DB. Entry point: `main.py:http`. Uses `ProcessData` in `polar.py` to coordinate the pipeline.
 
-Because of how Serverless works, a copy of shared code (utils/, db/, polar_api/ is symlinked into this folder so that it is included at build time).
+Shared code (`utils/`, `db/`, `polar_api/`, `workout_sources/`) is symlinked into `src/refresh_function/src/` so that it is included in the deployed package.
+
+Deploy with `src/refresh_function/deploy.sh` (`--dry-run` prints the commands without deploying). It uploads the working copy, so check out the right commit first. The `refresh_polar_data` Cloud Scheduler job calls the function daily at 04:00 UTC.
+
+`src/refresh_function/requirements.txt` is generated from the lockfile. The command is in `pyproject.toml`.
 
 ### Database Layer (`src/db/`)
 
