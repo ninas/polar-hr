@@ -9,7 +9,7 @@ from src.utils import gcp_utils, config
 @cache
 def is_debug_logging_enabled(use_cloud_config=False):
     cfg = config.read_config()
-    if "use_cloud_config" in cfg:
+    if cfg.get("use_cloud_config"):
         debug = gcp_utils.fetch_config("refresh_func/debug_logging") == "1"
     elif "debug_logging" in cfg:
         debug = cfg["debug_logging"]
