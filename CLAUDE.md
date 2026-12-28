@@ -8,7 +8,7 @@ This is a personal workout tracking system. When triggered, a Google Cloud Funct
 
 ## Development Setup
 
-- **Python 3.10** (see `.python-version`), managed with **Poetry**
+- **Python 3.14** (see `.python-version`), managed with **Poetry**
 - Activate the virtual env: `poetry shell`
 - Install dependencies: `poetry install`
 - Formatting: `black` and `isort` (isort uses the "black" profile)
