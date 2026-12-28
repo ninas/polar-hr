@@ -7,14 +7,14 @@ from src.utils import gcp_utils, config
 
 
 @cache
-def enable_debug_logging(use_cloud_config=False):
+def is_debug_logging_enabled(use_cloud_config=False):
     cfg = config.read_config()
     if "use_cloud_config" in cfg:
         debug = gcp_utils.fetch_config("refresh_func/debug_logging") == "1"
     elif "debug_logging" in cfg:
         debug = cfg["debug_logging"]
     else:
-        debug_logging = False
+        debug = False
 
     if debug:
         print("debug logging enabled")
@@ -23,7 +23,7 @@ def enable_debug_logging(use_cloud_config=False):
 
 @cache
 def log_level():
-    return logging.DEBUG if enable_debug_logging() else logging.INFO
+    return logging.DEBUG if is_debug_logging_enabled() else logging.INFO
 
 
 @cache
@@ -75,11 +75,20 @@ def config_structlog(is_dev=False):
         )
 
 
+# Cached so that the handler is only added once
 @cache
-def new_logger(name=None, is_dev=False):
+def enable_query_logging():
     logger = logging.getLogger("peewee")
     logger.setLevel(logging.DEBUG)
     logger.addHandler(logging.StreamHandler())
+    # The function server's root logger would print each query again
+    logger.propagate = False
+
+
+@cache
+def new_logger(name=None, is_dev=False):
+    if is_dev or is_debug_logging_enabled():
+        enable_query_logging()
     if name is not None:
         structlog.contextvars.bind_contextvars(run_reason=name)
     config_structlog(is_dev)
