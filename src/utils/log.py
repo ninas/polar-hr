@@ -26,21 +26,6 @@ def log_level():
     return logging.DEBUG if enable_debug_logging() else logging.INFO
 
 
-# Cheating and using this to ensure it is only run once
-@cache
-def init_cloud_logging():
-
-    from google.cloud.logging import Client
-    from google.cloud.logging_v2.handlers import StructuredLogHandler, setup_logging
-
-    client = Client()
-    handler = StructuredLogHandler()
-    setup_logging(handler)
-
-    logger = logging.getLogger()
-    logger.setLevel(log_level())
-
-
 @cache
 def config_structlog(is_dev=False):
     def googlify(logger, method_name, event_dict):
@@ -70,7 +55,6 @@ def config_structlog(is_dev=False):
             ]
         )
     else:
-        # init_cloud_logging()
         structlog.configure_once(
             wrapper_class=structlog.make_filtering_bound_logger(log_level()),
             processors=[
