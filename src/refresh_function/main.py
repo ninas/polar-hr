@@ -6,8 +6,7 @@ from polar import ProcessData
 from src.utils import gcp_utils, log
 
 
-def http(request, is_dev=False):
-    logger = log.new_logger("refresh", is_dev)
+def _refresh(logger):
     logger.info("Starting refresh run")
     api = PolarAPI(logger)
     data = api.exercises
@@ -32,8 +31,19 @@ def http(request, is_dev=False):
 
     logger.info("Completed run")
 
-    response = {"statusCode": 200, "body": ""}
-    return json.dumps(response, indent=4)
+
+def http(request, is_dev=False):
+    logger = log.new_logger("refresh", is_dev)
+    status = 200
+    try:
+        _refresh(logger)
+    except Exception:
+        # Log it ourselves so that the traceback has a severity
+        logger.exception("Refresh run failed")
+        status = 500
+
+    response = {"statusCode": status, "body": ""}
+    return json.dumps(response, indent=4), status
 
 
 if __name__ == "__main__":
