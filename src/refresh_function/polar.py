@@ -32,7 +32,7 @@ class ProcessData:
             ).scalar()
 
     def map_data(self, data):
-        # For each source, we want the workout where it was created after the start time, but before the start time of the next workout
+        # For each workout, we want the latest source which was created after its start time, but before the start time of the next workout
         sources = self.get_sources(data[0].start_time)
 
         self.logger.info(
@@ -40,37 +40,35 @@ class ProcessData:
             workouts=[i.log_abridged() for i in data],
             sources=[src.as_dict() for src in sources],
         )
-        s_i = 0
         max_start = self.get_last_saved_workout_date()
         self.logger.info(f"Last saved workout: {max_start}")
 
         updated_workouts = []
-        for workout in data:
+        for i, workout in enumerate(data):
             if max_start >= workout.start_time:
                 continue
-            added = False
-            for i, source in enumerate(sources[s_i:]):
-                if (
-                    workout.start_time < source.created
-                    and abs(source.created - workout.end_time) < timedelta(minutes=5)
-                    and (
-                        len(sources) == i + 1
-                        or workout.start_time < sources[i + 1].created
-                    )
-                ):
-                    workout.add_source(source)
-                    updated_workouts.append(workout)
-                    s_i = i + 1
-                    added = True
-                    self.logger.info(
-                        "Found a match",
-                        workout=workout.log_abridged(),
-                        source=source.as_dict(),
-                    )
-                    break
 
-            if not added:
+            next_start = data[i + 1].start_time if i + 1 < len(data) else None
+            matches = [
+                source
+                for source in sources
+                if workout.start_time < source.created
+                and (next_start is None or source.created < next_start)
+                and abs(source.created - workout.end_time) < timedelta(minutes=5)
+            ]
+            if len(matches) == 0:
                 self.logger.info("No match found", workout=workout.log_abridged())
+                continue
+
+            # Sources are sorted by created, so the last one is the latest
+            source = matches[-1]
+            workout.add_source(source)
+            updated_workouts.append(workout)
+            self.logger.info(
+                "Found a match",
+                workout=workout.log_abridged(),
+                source=source.as_dict(),
+            )
 
         return updated_workouts
 
